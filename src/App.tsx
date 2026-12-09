@@ -3,7 +3,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { HelmetProvider } from "react-helmet-async";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import { ThemeProvider } from "@/providers/ThemeProvider";
 import { Provider } from "react-redux";
 import { PersistGate } from "redux-persist/integration/react";
@@ -49,6 +49,7 @@ import Offers from "./pages/admin/Offers";
 import FacultyDashboard from "./pages/faculty/Dashboard";
 import StudentDashboard from "./pages/student/Dashboard";
 import NotFound from "./pages/NotFound";
+import Demo from "./pages/Demo";
 
 const queryClient = new QueryClient();
 
@@ -67,15 +68,33 @@ const WhatsAppFAB = () => (
   </a>
 );
 
+// Ad-landing routes (e.g. /demo) ship their own WhatsApp CTAs, so the global
+// floating WhatsApp button is suppressed there to avoid a duplicate/overlapping CTA.
+// CustomCursor still renders everywhere: index.css sets `cursor: none` globally,
+// and CustomCursor is what draws the replacement cursor — dropping it leaves
+// the page with no visible cursor at all.
+const FAB_FREE_ROUTES = ["/demo"];
+
+const GlobalChrome = () => {
+  const location = useLocation();
+  const hideFab = FAB_FREE_ROUTES.includes(location.pathname);
+
+  return (
+    <>
+      <CustomCursor />
+      {!hideFab && <WhatsAppFAB />}
+      <AuthDebug />
+    </>
+  );
+};
+
 const AppContent = () => {
   useAuthPersistence();
 
   return (
     <BrowserRouter>
       <SmoothScroll>
-        <CustomCursor />
-        <WhatsAppFAB />
-        <AuthDebug />
+        <GlobalChrome />
         <Routes>
           {/* Public Routes */}
           <Route path="/" element={<Index />} />
@@ -88,6 +107,7 @@ const AppContent = () => {
           <Route path="/privacy" element={<Privacy />} />
           <Route path="/terms" element={<Terms />} />
           <Route path="/refund" element={<Refund />} />
+          <Route path="/demo" element={<Demo />} />
 
           {/* Admin Login - Public */}
           <Route path="/admin/login" element={<AdminLogin />} />
